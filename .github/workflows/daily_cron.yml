@@ -2,8 +2,13 @@ name: Daily Index Update (TSF-Top5)
 
 on:
   schedule:
-    - cron: '33 10 * * 1-5'   # 台灣時間 18:33（UTC 10:33），週一至週五
-  workflow_dispatch:           # 允許手動觸發 
+    - cron: '33 10 * * 1-5' # 台灣時間 18:33（UTC 10:33），週一至週五
+  workflow_dispatch: # 允許手動觸發
+    inputs:
+      backfill_from:
+        description: '補漏起始日 YYYYMMDD（留空＝自動檢查近 14 天）'
+        required: false
+        default: ''
 
 jobs:
   build:
@@ -25,6 +30,8 @@ jobs:
           python -c "from curl_cffi.requests import Session; print('✅ curl_cffi OK')"
 
       - name: 執行更新腳本 (Run Update)
+        env:
+          BACKFILL_FROM: ${{ github.event.inputs.backfill_from }}
         run: python run_daily_update.py
 
       - name: 存檔並推送到倉庫 (Commit and Push)
