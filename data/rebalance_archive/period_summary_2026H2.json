@@ -1,0 +1,43 @@
+{
+  "period": "2026H2",
+  "start_date": "20260630",
+  "end_date": "20261231",
+  "index_return_pct": 35.85,
+  "constituents": [
+    {
+      "name": "安聯台灣科技",
+      "統編": "18480065",
+      "return_pct": -38.67,
+      "status": "kept",
+      "replaced_by": null
+    },
+    {
+      "name": "路博邁台灣5G股票",
+      "統編": "42532205",
+      "return_pct": -33.57,
+      "status": "kept",
+      "replaced_by": null
+    },
+    {
+      "name": "野村台灣運籌",
+      "統編": "00988316",
+      "return_pct": -30.31,
+      "status": "kept",
+      "replaced_by": null
+    },
+    {
+      "name": "街口台灣",
+      "統編": "14694495",
+      "return_pct": -40.84,
+      "status": "out",
+      "replaced_by": "施羅德台灣樂活中小"
+    },
+    {
+      "name": "野村鴻運",
+      "統編": "00968493",
+      "return_pct": -27.52,
+      "status": "kept",
+      "replaced_by": null
+    }
+  ]
+}
