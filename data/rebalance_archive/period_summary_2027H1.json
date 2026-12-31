@@ -1,0 +1,43 @@
+{
+  "period": "2027H1",
+  "start_date": "20261231",
+  "end_date": "20261231",
+  "index_return_pct": 35.85,
+  "constituents": [
+    {
+      "name": "路博邁台灣5G股票",
+      "統編": "42532205",
+      "return_pct": 0.0,
+      "status": "kept",
+      "replaced_by": null
+    },
+    {
+      "name": "野村鴻運",
+      "統編": "00968493",
+      "return_pct": 0.0,
+      "status": "kept",
+      "replaced_by": null
+    },
+    {
+      "name": "施羅德台灣樂活中小",
+      "統編": "48948834",
+      "return_pct": 0.0,
+      "status": "kept",
+      "replaced_by": null
+    },
+    {
+      "name": "野村台灣運籌",
+      "統編": "00988316",
+      "return_pct": 0.0,
+      "status": "kept",
+      "replaced_by": null
+    },
+    {
+      "name": "安聯台灣科技",
+      "統編": "18480065",
+      "return_pct": 0.0,
+      "status": "kept",
+      "replaced_by": null
+    }
+  ]
+}

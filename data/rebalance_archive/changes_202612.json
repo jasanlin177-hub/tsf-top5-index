@@ -4,14 +4,7 @@
   "threshold": 8.889545121559832,
   "changes": [
     {
-      "action": "換股",
-      "out": "14694495",
-      "out_name": "街口台灣基金",
-      "out_score": 101.23,
-      "in": "48948834",
-      "in_name": "施羅德台灣樂活中小基金-A類型",
-      "in_score": 140.9,
-      "gap": 39.67,
+      "action": "全員衛冕",
       "threshold": 8.89
     }
   ],
