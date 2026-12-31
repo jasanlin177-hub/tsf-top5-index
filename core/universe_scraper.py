@@ -10,7 +10,7 @@
 
 與 core/scraper.py 的差別：
   - scraper.py：指數日更用，只抓寫死的 5 檔當期淨值。
-  - 本檔：     半年選股用，抓全市場讓引擎重新選 5 檔。
+  - 本檔： 半年選股用，抓全市場讓引擎重新選 5 檔。
 """
 import re
 import time
@@ -43,9 +43,8 @@ HEADERS = {
 }
 
 # 母體規格
-EQUITY_TYPE_CODE = "AA1"   # 國內投資股票型（開放式）
-BASE_CURRENCY = "TWD"      # 排除外幣計價級別
-
+EQUITY_TYPE_CODE = "AA1" # 國內投資股票型（開放式）
+BASE_CURRENCY = "TWD" # 排除外幣計價級別
 
 def _make_session():
     """優先 curl_cffi（Chrome124 TLS 指紋偽裝，繞雲端 IP 封鎖），失敗退回帶 retry 的 requests。"""
@@ -66,7 +65,6 @@ def _make_session():
         s.mount("http://", adapter)
         return s, "requests"
 
-
 def _normalize_id(raw_id):
     """
     統編正規化：去掉級別字尾字母，回傳主統編（純數字字串）。
@@ -75,14 +73,12 @@ def _normalize_id(raw_id):
     digits = re.sub(r"\D", "", str(raw_id))
     return digits
 
-
 # IN2106 資料表固定 10 欄，順序穩定：
-#   0類型代號 1公司代號 2公司名稱 3受益憑證代號 4基金統編 5基金名稱 6幣別 7淨值 8前一日淨值 9漲跌
+# 0類型代號 1公司代號 2公司名稱 3受益憑證代號 4基金統編 5基金名稱 6幣別 7淨值 8前一日淨值 9漲跌
 N_COLS = 10
 IDX = {"類型代號": 0, "基金統編": 4, "基金名稱": 5, "幣別": 6, "淨值": 7}
 # 類型代號樣式：1~3 個大寫字母後可接數字（AA1 / AH22 / AJ2 / T...）
 _TYPE_RE = re.compile(r"^[A-Z]{1,3}\d*$")
-
 
 def _find_data_table(soup):
     """找出含最多資料列（每列 10 欄）的資料表。"""
@@ -96,7 +92,6 @@ def _find_data_table(soup):
         if n > best_n:
             best, best_trs, best_n = table, trs, n
     return best, best_trs, best_n
-
 
 def fetch_universe(date_str):
     """
@@ -119,7 +114,7 @@ def fetch_universe(date_str):
             payload = {t.get("name"): t.get("value", "")
                        for t in soup.find_all("input") if t.get("name")}
 
-            time.sleep(random.uniform(1.5, 3.0))  # 模擬人工延遲，降低防爬風險
+            time.sleep(random.uniform(1.5, 3.0)) # 模擬人工延遲，降低防爬風險
 
             # 2. 查詢全市場（公司留空）
             payload.update({
@@ -132,7 +127,7 @@ def fetch_universe(date_str):
             soup2 = BeautifulSoup(rp.text, "html.parser")
             break
         except Exception as e:
-            print(f"  Scraper Error (attempt {attempt + 1}/3): {e}")
+            print(f" Scraper Error (attempt {attempt + 1}/3): {e}")
             if attempt < 2:
                 time.sleep((attempt + 1) * 15)
     if soup2 is None:
@@ -141,7 +136,7 @@ def fetch_universe(date_str):
     # 3. 定位資料表
     table, trs, n_data = _find_data_table(soup2)
     if table is None or n_data == 0:
-        print("  [無] 找不到資料表（可能假日/淨值未發布）")
+        print(" [無] 找不到資料表（可能假日/淨值未發布）")
         return None
 
     # 4. 解析資料列（固定 10 欄）
@@ -152,7 +147,7 @@ def fetch_universe(date_str):
             continue
         c = [x.get_text(" ", strip=True) for x in cells]
         type_code = c[IDX["類型代號"]].strip()
-        if not _TYPE_RE.match(type_code):   # 跳過表頭/雜訊列
+        if not _TYPE_RE.match(type_code): # 跳過表頭/雜訊列
             continue
         name = c[IDX["基金名稱"]].strip()
         if not name or len(name) < 2:
@@ -173,7 +168,7 @@ def fetch_universe(date_str):
         })
 
     if not rows:
-        print("  [無] 解析到 0 筆")
+        print(" [無] 解析到 0 筆")
         return None
 
     df = pd.DataFrame(rows)
@@ -183,17 +178,18 @@ def fetch_universe(date_str):
     df = df[(df["類型代號"] == EQUITY_TYPE_CODE) & (df["幣別"] == BASE_CURRENCY)].copy()
 
     # 6. 同統編去重：排除配息/月配/機構級別，路博邁只留 T累積
+    #    TISA 級別 2025 年起才成立（10 元起跳），與歷史淨值不連續，優先度最低
     df["_prio"] = (
-        df["基金名稱"].str.contains("月配|配息", na=False).astype(int) * 4
+        df["基金名稱"].str.contains("TISA", na=False).astype(int) * 8
+        + df["基金名稱"].str.contains("月配|配息", na=False).astype(int) * 4
         + df["基金名稱"].str.contains("I類|I級別|機構", na=False).astype(int) * 2
         + df["基金名稱"].str.contains("N累積|N級別", na=False).astype(int)
     )
     df = df.sort_values(["基金統編", "_prio"]).drop_duplicates("基金統編", keep="first")
     df = df.drop(columns="_prio").reset_index(drop=True)
 
-    print(f"  [OK] 全市場 {total} 筆 → 母體(AA1/TWD/去重) {len(df)} 檔")
+    print(f" [OK] 全市場 {total} 筆 → 母體(AA1/TWD/去重) {len(df)} 檔")
     return df
-
 
 if __name__ == "__main__":
     import sys, io
