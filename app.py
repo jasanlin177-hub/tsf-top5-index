@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
 import os
+import hmac
 import base64
 from datetime import datetime
 from core.engine import IndexEngine
@@ -472,7 +473,9 @@ try:
         last_updated_date = df_hist.iloc[-1]['Date'].strftime('%Y/%m/%d')
         delta_val         = latest_val - df_hist.iloc[-2]['Value'] if len(df_hist) >= 2 else 0.0
         delta_pct         = (delta_val / (latest_val - delta_val)) * 100 if (latest_val - delta_val) != 0 else 0.0
-        start_val         = df_hist.iloc[0]['Value']
+        # 今年以來：以前一年最後一筆為基準；沒有前一年資料時用歷史第一筆
+        prev_years        = df_hist[df_hist['Date'].dt.year < df_hist.iloc[-1]['Date'].year]
+        start_val         = (prev_years.iloc[-1] if not prev_years.empty else df_hist.iloc[0])['Value']
         ytd_val           = (latest_val - start_val) / start_val * 100
         roll_max          = df_hist['Value'].cummax()
         mdd_val           = ((df_hist['Value'] - roll_max) / roll_max).min() * 100
@@ -746,8 +749,17 @@ else:
 # ==========================================
 st.markdown("---")
 with st.expander("⚙️  管理員後台（需密碼）"):
-    password = st.text_input("請輸入管理員密碼", type="password")
-    if password == "8888":
+    # 密碼只存在 Streamlit Secrets（ADMIN_PASSWORD），不可寫進程式碼
+    try:
+        admin_password = str(st.secrets.get("ADMIN_PASSWORD", ""))
+    except FileNotFoundError:
+        admin_password = ""   # 完全沒有設定 Secrets
+    if not admin_password:
+        st.warning("後台未啟用：尚未在 Streamlit Secrets 設定 ADMIN_PASSWORD。")
+        password = ""
+    else:
+        password = st.text_input("請輸入管理員密碼", type="password")
+    if admin_password and hmac.compare_digest(password.encode(), admin_password.encode()):
         st.success("✅ 驗證成功！")
         st.info(f"📅 資料庫目前更新至：**{last_updated_date}**")
         col_adm1, col_adm2 = st.columns(2)
