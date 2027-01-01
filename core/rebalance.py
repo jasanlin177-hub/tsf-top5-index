@@ -246,6 +246,10 @@ def build_period_summary(old_config, nav_by_id, index_value, selected_ids, chang
     changes      ← 換股紀錄（找換出者的接替者）
     """
     sel = set(_normalize_id(f) for f in selected_ids)
+    # 該期起始指數（units × 期初淨值）；第二期起不是 100，不可直接用「指數 − 100」
+    start_index = (sum(d["units"] * d["base_nav"]
+                       for d in old_config["constituents"].values())
+                   / old_config["base_market_cap"] * 100)
 
     def _replaced_by(fid):
         for c in changes:
@@ -271,7 +275,7 @@ def build_period_summary(old_config, nav_by_id, index_value, selected_ids, chang
         "period": old_config.get("period", ""),
         "start_date": old_config.get("base_date", ""),
         "end_date": None,  # 由呼叫端填審核日
-        "index_return_pct": round(index_value - 100, 2),
+        "index_return_pct": round((index_value / start_index - 1) * 100, 2),
         "constituents": funds,
     }
 
